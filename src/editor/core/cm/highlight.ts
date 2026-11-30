@@ -53,7 +53,9 @@ export const openideaHighlightStyle = HighlightStyle.define([
   token(t.escape, "escape"),
   token(t.regexp, "regexp"),
   token([t.number, t.integer, t.float], "number"),
-  token([t.typeName, t.className, t.definition(t.typeName)], "type"),
+  // A type definition uses the shared Class name colour; a reference can have its own.
+  token(t.definition(t.typeName), "type"),
+  token([t.typeName, t.className], "type-reference", { color: "type" }),
   // Package references get their own scheme attribute (IDEA's Package reference), with Class name as fallback.
   token(t.namespace, "namespace", { color: "type" }),
   token(t.standard(t.variableName), "builtin"),

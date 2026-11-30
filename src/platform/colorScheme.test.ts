@@ -90,6 +90,66 @@ describe("color schemes", () => {
     expect(css).toContain("--syn-constant: #224466 !important");
   });
 
+  it("gives Go IDEA's default colours, overridable per attribute", () => {
+    // A type declaration uses the shared Class name colour; only a reference has a Go-specific entry.
+    expect(ATTRIBUTES.find((a) => a.id === "go.className")?.fg).toBe("--syn-type");
+    expect(resolvedAttribute("dark", "go.className").foreground).toBe("#bcbec4");
+    expect(ATTRIBUTES.find((a) => a.id === "go.typeReference")?.fg).toBe("--syn-go-type-reference");
+    expect(resolvedAttribute("dark", "go.typeReference").foreground).toBe("#6fafbd");
+    expect(resolvedAttribute("dark", "go.packageReference").foreground).toBe("#afbf7e");
+    // Three predefined attributes share one default colour. Each keeps its own variable.
+    expect(ATTRIBUTES.find((a) => a.id === "go.predefined")?.fg).toBe("--syn-go-builtin");
+    expect(ATTRIBUTES.find((a) => a.id === "go.predefinedType")?.fg).toBe("--syn-go-builtin-type");
+    expect(ATTRIBUTES.find((a) => a.id === "go.predefinedFunction")?.fg).toBe("--syn-go-builtin-function");
+    for (const id of ["go.predefined", "go.predefinedType", "go.predefinedFunction"]) {
+      expect(resolvedAttribute("dark", id).foreground).toBe("#cc7832");
+      expect(resolvedAttribute("light", id).foreground).toBe("#0033b3");
+    }
+    expect(schemeTokens("light").get("--syn-go-type-reference")).toBe("#336ecc");
+    expect(schemeTokens("light").get("--syn-go-function-call")).toBe("#36666b");
+    expect(schemeTokens("light").get("--syn-go-namespace")).toBe("#805900");
+    expect(schemeTokens("light").get("--syn-go-builtin")).toBe("#0033b3");
+    expect(schemeTokens("light").get("--syn-go-builtin-type")).toBe("#0033b3");
+    expect(schemeTokens("light").get("--syn-go-builtin-function")).toBe("#0033b3");
+    expect(schemeTokens("light").get("--syn-go-property")).toBe("#000000");
+
+    const css = readFileSync("src/styles/tokens.css", "utf8");
+    expect(css).toMatch(
+      /\.cm-editor\[data-language="Go"\],\s*\.cm-editor \[data-language="Go"\] \{[\s\S]*?--syn-type-reference: var\(--syn-go-type-reference\) !important;/,
+    );
+    expect(css).toContain("--syn-builtin-type: var(--syn-go-builtin-type) !important;");
+    expect(css).toContain("--syn-builtin-function: var(--syn-go-builtin-function) !important;");
+    // The Go block pins --syn-property with !important; point its source at the colour-blind value.
+    const darkStart = css.indexOf(":root[data-red-green]:not(");
+    const lightStart = css.indexOf(':root[data-theme="light"][data-red-green]', darkStart + 1);
+    const redGreen = css.slice(darkStart, lightStart);
+    expect(redGreen).toContain("--syn-go-property: var(--syn-property)");
+    // The light Go field colour is now a fixed value, so this variant must redirect it too.
+    const lightRedGreen = css.slice(lightStart, css.indexOf("/* PHP editors", lightStart));
+    expect(lightRedGreen).toContain("--syn-go-property: var(--syn-property)");
+
+    // A user override writes to the Go token, which the editor's Go block reads through var().
+    const overrides = { dark: { "go.typeReference": { foreground: "#224466" } } };
+    expect(schemeCss("dark", overrides)).toContain("--syn-go-type-reference: #224466 !important");
+    expect(overrideDeclarations(overrides.dark, "Go")).toContainEqual(["--syn-go-type-reference", "#224466"]);
+
+    // A user override of one predefined attribute leaves the other two alone.
+    const customs = {
+      "custom-go": {
+        name: "Go custom",
+        parent: "dark" as const,
+        attributes: { "go.predefinedType": { foreground: "#224466" } },
+      },
+    };
+    expect(resolvedAttribute("custom-go", "go.predefined", customs).foreground).toBe("#cc7832");
+    expect(resolvedAttribute("custom-go", "go.predefinedType", customs).foreground).toBe("#224466");
+    expect(resolvedAttribute("custom-go", "go.predefinedFunction", customs).foreground).toBe("#cc7832");
+    expect(overrideDeclarations({ "go.predefinedType": { foreground: "#224466" } }, "Go")).toContainEqual([
+      "--syn-go-builtin-type",
+      "#224466",
+    ]);
+  });
+
   it("offers a JavaScript and TypeScript page whose Decorator leaves other languages' Metadata alone (#4059)", () => {
     const page = ATTRIBUTES.filter((a) => a.path[0] === "JavaScript and TypeScript").map((a) => a.id);
     expect(page).toEqual(

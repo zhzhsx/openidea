@@ -333,7 +333,7 @@ a token.
 
 <!-- BEGIN GENERATED TOKEN REFERENCE: pnpm gen:theme-docs -->
 
-275 themeable tokens: 128 in the UI theme file, 147 in the editor colour scheme file.
+282 themeable tokens: 128 in the UI theme file, 154 in the editor colour scheme file.
 
 ### Surfaces (UI theme)
 
@@ -475,6 +475,13 @@ a token.
 | `--syn-python-docstring-keyword` | `var(--syn-doc-comment-tag-value)` | `var(--syn-doc-comment-tag-value)` |
 | `--syn-php-variable` | `var(--syn-property)` | `var(--syn-property)` |
 | `--syn-php-function-call` | `var(--syn-function)` | `var(--syn-function)` |
+| `--syn-go-type-reference` | `#6fafbd` | `#336ecc` |
+| `--syn-go-property` | `#bcbec4` | `#000000` |
+| `--syn-go-function-call` | `#b09d79` | `#36666b` |
+| `--syn-go-namespace` | `#afbf7e` | `#805900` |
+| `--syn-go-builtin` | `#cc7832` | `#0033b3` |
+| `--syn-go-builtin-type` | `#cc7832` | `#0033b3` |
+| `--syn-go-builtin-function` | `#cc7832` | `#0033b3` |
 | `--syn-builtin` | `#8888c6` | `#000080` |
 | `--syn-self` | `#94558d` | `#94558d` |
 | `--syn-keyword-arg` | `#aa4926` | `#660099` |

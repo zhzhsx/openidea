@@ -195,6 +195,14 @@ html[data-os="windows"] {
   /* PhpStorm colours PHP variables and function calls on their own */
   --syn-php-variable: var(--syn-property);
   --syn-php-function-call: var(--syn-function);
+  /* IDEA colours Go symbols differently from the shared Islands tokens. Editors map --syn-* to these. */
+  --syn-go-type-reference: #6fafbd;
+  --syn-go-property: #bcbec4;
+  --syn-go-function-call: #b09d79;
+  --syn-go-namespace: #afbf7e;
+  --syn-go-builtin: #cc7832;
+  --syn-go-builtin-type: #cc7832;
+  --syn-go-builtin-function: #cc7832;
   --syn-builtin: #8888c6;
   --syn-self: #94558d;
   --syn-keyword-arg: #aa4926;
@@ -686,6 +694,13 @@ html[data-os="windows"] {
   --syn-python-docstring-keyword: var(--syn-doc-comment-tag-value);
   --syn-php-variable: var(--syn-property);
   --syn-php-function-call: var(--syn-function);
+  --syn-go-type-reference: #336ecc;
+  --syn-go-property: #000000;
+  --syn-go-function-call: #36666b;
+  --syn-go-namespace: #805900;
+  --syn-go-builtin: #0033b3;
+  --syn-go-builtin-type: #0033b3;
+  --syn-go-builtin-function: #0033b3;
   --syn-builtin: #000080;
   --syn-self: #94558d;
   --syn-keyword-arg: #660099;
@@ -992,6 +1007,13 @@ html[data-os="windows"] {
   --syn-python-docstring-keyword: var(--syn-doc-comment-tag-value);
   --syn-php-variable: var(--syn-property);
   --syn-php-function-call: var(--syn-function);
+  --syn-go-type-reference: var(--syn-type);
+  --syn-go-property: var(--syn-property);
+  --syn-go-function-call: var(--syn-function-call);
+  --syn-go-namespace: var(--syn-namespace);
+  --syn-go-builtin: var(--syn-builtin);
+  --syn-go-builtin-type: var(--syn-builtin);
+  --syn-go-builtin-function: var(--syn-builtin);
   --syn-builtin: #b0b0f0;
   --syn-self: #d08ac8;
   --syn-keyword-arg: #e0805c;
@@ -1389,6 +1411,13 @@ html[data-os="windows"] {
   --syn-python-docstring-keyword: var(--syn-doc-comment-tag-value);
   --syn-php-variable: var(--syn-property);
   --syn-php-function-call: var(--syn-function);
+  --syn-go-type-reference: var(--syn-type);
+  --syn-go-property: var(--syn-property);
+  --syn-go-function-call: var(--syn-function-call);
+  --syn-go-namespace: var(--syn-namespace);
+  --syn-go-builtin: var(--syn-builtin);
+  --syn-go-builtin-type: var(--syn-builtin);
+  --syn-go-builtin-function: var(--syn-builtin);
   --syn-builtin: var(--palette-cyan);
   --syn-self: var(--palette-red);
   --syn-keyword-arg: var(--palette-red);
@@ -1641,6 +1670,8 @@ html[data-os="windows"] {
   --syn-number: #66a6ff;
   --syn-constant: #828eba;
   --syn-property: #828eba;
+  /* Keep Go fields on this variant, not on IDEA's default field colour. */
+  --syn-go-property: var(--syn-property);
   --syn-function: #d9af6c;
   --syn-annotation: #66a6ff;
   --syn-decorator: #66a6ff;
@@ -1669,6 +1700,8 @@ html[data-os="windows"] {
   --syn-number: #3777e6;
   --syn-constant: #004b9f;
   --syn-property: #004b9f;
+  /* Keep Go fields on this variant, not on IDEA's default field colour. */
+  --syn-go-property: var(--syn-property);
   --syn-function: #121314;
   --syn-annotation: #3381ff;
   --syn-decorator: #3381ff;
@@ -1685,4 +1718,20 @@ html[data-os="windows"] {
 .cm-editor [data-language="PHP"] {
   --syn-variable: var(--syn-php-variable);
   --syn-function-call: var(--syn-php-function-call);
+}
+/*
+ * Map the shared --syn-* tokens onto IDEA's Go colours in Go editors and Go code blocks.
+ * Both the parser and gopls read the shared tokens, so one mapping colours both.
+ * !important keeps the mapping ahead of a scheme's :root values.
+ * A user override replaces --syn-go-*, and var() picks up the new value here.
+ */
+.cm-editor[data-language="Go"],
+.cm-editor [data-language="Go"] {
+  --syn-type-reference: var(--syn-go-type-reference) !important;
+  --syn-property: var(--syn-go-property) !important;
+  --syn-function-call: var(--syn-go-function-call) !important;
+  --syn-namespace: var(--syn-go-namespace) !important;
+  --syn-builtin: var(--syn-go-builtin) !important;
+  --syn-builtin-type: var(--syn-go-builtin-type) !important;
+  --syn-builtin-function: var(--syn-go-builtin-function) !important;
 }

@@ -460,6 +460,19 @@ const SCHEME_EDITORS: Record<string, readonly string[]> = {
   "C/C++": ["C", "C++"],
 };
 
+/**
+ * Go symbols use IDEA colours. The Go attributes point at --syn-go-*, so the settings page,
+ * its preview and the editor read the same value.
+ */
+const GO_TOKEN_FG: Record<string, string> = {
+  field: "--syn-go-property",
+  functionCall: "--syn-go-function-call",
+  packageReference: "--syn-go-namespace",
+  predefined: "--syn-go-builtin",
+  predefinedType: "--syn-go-builtin-type",
+  predefinedFunction: "--syn-go-builtin-function",
+};
+
 export const ATTRIBUTES: readonly AttributeDef[] = [
   ...BASE_ATTRIBUTES,
   ...Object.entries(SCHEME_LANGUAGES).flatMap(([id, language]) =>
@@ -471,6 +484,7 @@ export const ATTRIBUTES: readonly AttributeDef[] = [
       id: `${id}.${a.id}`,
       path: [language, ...a.path.slice(1)],
       language,
+      ...(id === "go" && GO_TOKEN_FG[a.id] ? { fg: GO_TOKEN_FG[a.id] } : {}),
     })),
   ),
   // WebStorm's JavaScript / TypeScript page: the whole `@Name` of a decorator, and module-level functions.
@@ -535,6 +549,12 @@ export const ATTRIBUTES: readonly AttributeDef[] = [
     ...syn(`php.${id}`, name!, ["PHP"], token!, id === "staticField" ? { defaultItalic: true } : {}),
     language: "PHP",
   })),
+  // IDEA colours a Go type reference separately; a declaration keeps the shared Class name colour.
+  {
+    ...syn("go.typeReference", "References › Type reference", ["Go"], "type-reference"),
+    fg: "--syn-go-type-reference",
+    language: "Go",
+  },
 ];
 
 // --- scheme base values ------------------------------------------------------
@@ -960,7 +980,8 @@ export function resolvedAttribute(
   // An inheriting token's own value, else its parent's.
   const syn = (suffix: string) =>
     vars.get(`--syn-${token}${suffix}`) ?? (attr.inherit ? vars.get(`--syn-${attr.inherit}${suffix}`) : undefined);
-  const foreground = attr.fg ? (attr.inherit ? syn("") : vars.get(attr.fg)) : undefined;
+  // Prefer the attribute's foreground. An inheriting token falls back to its parent's values.
+  const foreground = (attr.fg ? vars.get(attr.fg) : undefined) ?? (attr.inherit ? syn("") : undefined);
   const background = attr.bg ? vars.get(attr.bg) : token ? syn("-bg") : undefined;
   const stripe = attr.stripe ? vars.get(attr.stripe) : undefined;
   const effectCss = attr.effect ? vars.get(attr.effect) : token ? syn("-effect") : undefined;

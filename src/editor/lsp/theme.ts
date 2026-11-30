@@ -623,6 +623,8 @@ export const lspTheme = EditorView.theme({
   ".cm-sem-python-keyword-arg": semanticStyle("keyword-arg", "param"),
   // --- semantic tokens -----------------------------------------------------
   ".cm-sem-type, .cm-sem-typeParameter": semanticStyle("type", "type"),
+  // A type reference can have its own colour; a declaration keeps the type colour.
+  ".cm-sem-type:where(:not(.cm-sem-declaration))": inheritedStyle("type-reference", "type"),
   // WebStorm's Interface / Type alias / Type parameter: unset, they keep the type colour.
   ".cm-sem-js-interface": inheritedStyle("javascript-interface", "type"),
   ".cm-sem-js-type-alias": inheritedStyle("javascript-type-alias", "type"),
