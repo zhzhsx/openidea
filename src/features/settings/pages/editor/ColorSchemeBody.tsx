@@ -201,8 +201,14 @@ function tokenStyle(attr: AttributeDef | undefined): CSSProperties {
     attr.inherit
       ? `var(--syn-${t}${suffix}, var(--syn-${attr.inherit}${suffix}${fallback ? `, ${fallback}` : ""}))`
       : `var(--syn-${t}${suffix}${fallback ? `, ${fallback}` : ""})`;
+  // Read the attribute's foreground variable, which can be language-specific.
+  // Fall back to the token for themes that leave that variable unset.
+  const fg = attr.fg ?? `--syn-${t}`;
+  const color = attr.inherit
+    ? `var(${fg}, var(--syn-${t}, var(--syn-${attr.inherit})))`
+    : `var(${fg}, var(--syn-${t}))`;
   return {
-    color: v(""),
+    color,
     fontWeight: v("-bold", bold) as CSSProperties["fontWeight"],
     fontStyle: v("-italic", italic),
     backgroundColor: v("-bg", "transparent"),
@@ -856,7 +862,10 @@ const SAMPLES: Record<string, CodeSample> = {
   },
   Go: {
     code: [
-      [["package ", "go.keyword"], ["palette"]],
+      [
+        ["package ", "go.keyword"],
+        ["palette", "go.packageReference"],
+      ],
       [
         ["import ", "go.keyword"],
         ['"fmt"', "go.string"],
@@ -882,21 +891,21 @@ const SAMPLES: Record<string, CodeSample> = {
       ],
       [
         ["    Name", "go.field"],
-        [" string", "go.predefined"],
+        [" string", "go.predefinedType"],
       ],
       [["}", "go.operator"]],
       [
         ["func ", "go.keyword"],
         ["(", "go.operator"],
         ["g", "go.parameter"],
-        [" Greeter", "go.className"],
+        [" Greeter", "go.typeReference"],
         [") ", "go.operator"],
         ["Greet", "go.functionDeclaration"],
         ["(", "go.operator"],
         ["count", "go.parameter"],
-        [" int", "go.predefined"],
+        [" int", "go.predefinedType"],
         [") ", "go.operator"],
-        ["string", "go.predefined"],
+        ["string", "go.predefinedType"],
         [" {", "go.operator"],
       ],
       [

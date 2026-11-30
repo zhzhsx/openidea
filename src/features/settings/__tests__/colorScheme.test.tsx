@@ -267,6 +267,42 @@ describe("Go scheme attributes", () => {
     }
   });
 
+  it("colours Go preview segments from Go variables, including user overrides", () => {
+    act(() => {
+      stage("editor.colorScheme", "global", "editor.colorScheme", "dark");
+      stage("editor.colorScheme", "global", "editor.colorOverrides", {
+        dark: { "go.typeReference": { foreground: "#334455" } },
+      });
+    });
+    schemePage("editor.colorScheme.go");
+    const preview = screen.getByLabelText("Color scheme preview");
+    const span = (text: string) => [...preview.querySelectorAll("span")].filter((s) => s.textContent === text)[0]!;
+    expect(span(" Greeter").style.color).toContain("var(--syn-go-type-reference");
+    expect(preview.style.getPropertyValue("--syn-go-type-reference")).toBe("#334455");
+    expect(span("Greeter").style.color).toContain("var(--syn-type,");
+    expect(span("Greeter").style.color).not.toContain("var(--syn-go-type-reference");
+  });
+
+  it("reveals the attribute that colours each Go sample segment", () => {
+    schemePage("editor.colorScheme.go");
+    const preview = screen.getByLabelText("Color scheme preview");
+    const span = (text: string) => [...preview.querySelectorAll("span")].filter((s) => s.textContent === text)[0]!;
+    const click = (text: string) => act(() => fireEvent.click(span(text)));
+    const selected = (name: string) =>
+      expect(screen.getByRole("treeitem", { name, selected: true })).toBeInTheDocument();
+
+    click("palette");
+    selected("Package reference");
+    click("Greeter");
+    selected("Class name");
+    click(" Greeter");
+    selected("Type reference");
+    click("DefaultName");
+    selected("Global variable");
+    click(" int");
+    selected("Predefined type");
+  });
+
   it("selects package references from the preview, inherits defaults and restores overrides", () => {
     act(() => {
       stage("editor.colorScheme", "global", "editor.colorScheme", "dark");
