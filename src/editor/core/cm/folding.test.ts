@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
 import { codeFolding, foldEffect, foldService, foldable, foldedRanges, syntaxTree } from "@codemirror/language";
-import { EditorView } from "@codemirror/view";
+import { Decoration, EditorView } from "@codemirror/view";
 import { javascript } from "@codemirror/lang-javascript";
 import {
   backendFoldingChanged,
@@ -18,6 +18,7 @@ import {
   setBackendFolds,
 } from "./folding";
 import { findLanguageDescription, loadSupport } from "./languages";
+import { previewHighlights } from "./renderLineContent";
 
 /** Folds `{ … }` blocks whose header line ends with `{`. */
 const braces = foldService.of((state, from, to) => {
@@ -174,6 +175,41 @@ describe("foldsFromRanges", () => {
         const chip = decoration.spec.widget.toDOM(view);
         expect(chip.textContent).toBe(" return err ");
         expect(chip.querySelector("span")?.textContent).toBe("return");
+      });
+    } finally {
+      view.destroy();
+    }
+  });
+
+  it("paints semantic marks inside a compact fold's preview", async () => {
+    expect.assertions(3);
+    const support = await loadSupport(findLanguageDescription("Go", "/p/main.go")!);
+    const doc = [
+      "package main",
+      "func print(mode string) error {",
+      '  case "go":',
+      '    fmt.Println("ready")',
+      "}",
+    ].join("\n");
+    const nameFrom = doc.indexOf("fmt.Println");
+    const marks = Decoration.set([Decoration.mark({ class: "tok-package" }).range(nameFrom, nameFrom + "fmt".length)]);
+    let state = EditorState.create({
+      doc,
+      extensions: [support!, previewHighlights.of(() => marks), foldingExtension(true)],
+    }).update({
+      effects: setBackendFolds.of([{ start_line: 2, end_line: 3, kind: "compact" }]),
+    }).state;
+    const [fold] = state.field(backendFolds);
+    state = state.update({ effects: foldEffect.of(fold!) }).state;
+    const view = new EditorView({ state });
+    try {
+      foldedRanges(state).between(fold!.from, fold!.to, (_from, _to, decoration) => {
+        const chip = decoration.spec.widget.toDOM(view) as HTMLElement;
+        const pkg = chip.querySelector(".tok-package")!;
+        expect(pkg.textContent).toBe("fmt");
+        // The mark sits inside the syntax span, as in the editor.
+        expect(pkg.parentElement).not.toBe(chip);
+        expect(pkg.parentElement!.className).toMatch(/\S/);
       });
     } finally {
       view.destroy();

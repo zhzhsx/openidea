@@ -14,7 +14,7 @@ import {
   type Extension,
   type Line,
 } from "@codemirror/state";
-import type { EditorView, ViewUpdate } from "@codemirror/view";
+import { EditorView, type ViewUpdate } from "@codemirror/view";
 import {
   codeFolding,
   foldEffect,
@@ -32,7 +32,8 @@ import { tx } from "@/platform/i18n";
 import { enclosingCodeBlock } from "./caretCommands";
 import { foldPreviewExtension } from "./foldPreview";
 import { regionMarkerAt, regionNameAt } from "./regions";
-import { renderSyntaxRange } from "./renderLineContent";
+import { DEFAULT_BRACKET_COLORS } from "./rainbowBrackets";
+import { previewMarks, renderSyntaxRange } from "./renderLineContent";
 
 export interface BackendFold {
   /** Offset where the fold starts (end of the header line). */
@@ -601,7 +602,17 @@ export function foldingExtension(showOutline = true, visibility: FoldingOutlineV
               const line = snippet.line(3);
               renderSyntaxRange(snippet, parser.parse(snippet.toString()), line.from, line.to, content);
             } else {
-              renderSyntaxRange(state.doc, tree, body.from, body.to, content);
+              // The preview paints the editor's semantic marks inside the syntax spans, as sticky lines do.
+              renderSyntaxRange(
+                state.doc,
+                tree,
+                body.from,
+                body.to,
+                content,
+                [],
+                DEFAULT_BRACKET_COLORS,
+                previewMarks(state, body.from, body.to),
+              );
             }
             if (body.braced) content.append(" ");
             return content;
