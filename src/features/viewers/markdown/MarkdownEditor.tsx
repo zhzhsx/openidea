@@ -61,11 +61,12 @@ import {
   selectionMatchesInNode,
   setPreviewHighlight,
 } from "./highlight";
-import { followMarkdownSource } from "./splitScroll";
+import { followMarkdownPreview, followMarkdownSource } from "./splitScroll";
 import {
   installMarkdownSourceScroll,
   publishPreviewSelection,
   publishPreviewTop,
+  revealMarkdownSourceLine,
   stepMarkdownPreviewFontZoom,
   useLiveMarkdown,
 } from "./live";
@@ -627,6 +628,13 @@ function MdxPreviewPane({
   );
 }
 
+/**
+ * How long a preview-driven editor position stays out of the source follower. Long
+ * enough for CodeMirror's measure frame to publish the editor's new `topLine`,
+ * short enough that the reader regains control as soon as they stop.
+ */
+const PREVIEW_DRIVE_SETTLE = 200;
+
 function MarkdownPreview({
   path,
   filePath,
@@ -659,6 +667,8 @@ function MarkdownPreview({
   const fontSize = useMarkdownPreviewFontSize();
   const zoomScale = Number((Math.max(4, fontSize + fontZoom) / fontSize).toFixed(4));
   const follower = useRef<ReturnType<typeof followMarkdownSource> | null>(null);
+  /** When the preview pushed the editor, so the editor's scroll isn't read as the reader's. */
+  const previewDriving = useRef(0);
   const caretLine = useLiveMarkdown((s) => s[path]?.caretLine ?? 0);
   const caretSeq = useLiveMarkdown((s) => s[path]?.caretSeq ?? 0);
   const find = useLiveMarkdown((s) => s[path]?.find ?? null);
@@ -987,8 +997,11 @@ function MarkdownPreview({
   useLayoutEffect(() => {
     const root = ref.current;
     if (!root || !sync || !shown) return;
-    const follow = followMarkdownSource(path, root, (line) =>
-      line <= 0 ? 0 : previewOffsetForLine(blocks.current, line, root.scrollHeight, sourceOffsets),
+    const follow = followMarkdownSource(
+      path,
+      root,
+      (line) => (line <= 0 ? 0 : previewOffsetForLine(blocks.current, line, root.scrollHeight, sourceOffsets)),
+      () => performance.now() - previewDriving.current < PREVIEW_DRIVE_SETTLE,
     );
     follower.current = follow;
     return () => {
@@ -1000,6 +1013,23 @@ function MarkdownPreview({
   useLayoutEffect(() => {
     follower.current?.align();
   }, [path, sync, markup, sourceOffsets, diagramsDrawn, fontZoom, fontSize]);
+
+  // Preview → source: scrolling the preview puts the line at its top at the top of the editor.
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root || !sync || !shown) return;
+    const reverse = followMarkdownPreview(
+      root,
+      () => previewLineAtOffset(blocks.current, root.scrollTop),
+      (line) => {
+        if (!blocks.current.length) return;
+        previewDriving.current = performance.now();
+        revealMarkdownSourceLine(path, line, root);
+      },
+      () => follower.current,
+    );
+    return () => reverse.dispose();
+  }, [path, shown, sync]);
 
   useEffect(() => {
     const root = ref.current;

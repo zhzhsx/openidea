@@ -7,7 +7,7 @@ import { StateEffect, Text, type EditorState } from "@codemirror/state";
 import { Decoration, Direction, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from "@codemirror/view";
 import { SearchCursor, getSearchQuery } from "@codemirror/search";
 import { create } from "zustand";
-import { onEditorEvent, registerEditorContribution, useEditorRegistry } from "@/editor/api";
+import { editorsFor, onEditorEvent, registerEditorContribution, useEditorRegistry } from "@/editor/api";
 import { MAX_COUNT, findExcluded, findOpen, findScope } from "@/editor/core/cm/find";
 import { fontZoom, resetConfiguredEditorsFontZoom, stepConfiguredEditorsFontZoom } from "@/editor/core/cm/prefs";
 import { editorPrefs } from "@/platform/editorSettings";
@@ -92,6 +92,21 @@ export function publishPreviewTop(path: string, top: number) {
 export function publishPreviewSelection(path: string, previewSelection: string) {
   if ((useLiveMarkdown.getState()[path]?.previewSelection ?? "") === previewSelection) return;
   publish(path, { previewSelection });
+}
+
+/**
+ * Puts source line `line` (0-based) at the top of the editor beside `previewRoot`.
+ * The scroll the editor reports back is the preview's doing, so its `scrollSeq` is
+ * not a new reader position — the split sync discards it for a moment after.
+ */
+export function revealMarkdownSourceLine(path: string, line: number, previewRoot: HTMLElement | null): void {
+  const pane = previewRoot?.closest("[data-pane-id]");
+  const editors = editorsFor(path);
+  const editor = (pane ? editors.find((ed) => pane.contains(ed.view.dom)) : undefined) ?? editors[0];
+  if (!editor) return;
+  const doc = editor.view.state.doc;
+  const number = Math.min(Math.max(1, line + 1), doc.lines);
+  editor.view.dispatch({ effects: EditorView.scrollIntoView(doc.line(number).from, { y: "start" }) });
 }
 
 function findStateOf(state: EditorState): LiveMarkdownFind | null {
